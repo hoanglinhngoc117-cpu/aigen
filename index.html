@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trợ lý Phân tích Dữ liệu Minh Quang — Đề 01 (DA301)</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <main class="container">
+    <!-- THẺ ĐẦU TRANG NỔI HIỆN ĐẠI + NÚT ĐỔI MÀU GIAO DIỆN TOÀN DIỆN -->
+    <header class="hero-header">
+      <div class="hero-top">
+        <div class="hero-title-group">
+          <h1>✨ TRỢ LÝ PHÂN TÍCH DỮ LIỆU MINH QUANG — CHẨN ĐOÁN BIÊN LỢI NHUẬN</h1>
+          <p>Đề thi thực hành giữa môn DA301 (Đề 01) • Quy trình 4 bước tuần tự • Kiểm soát chất lượng & đối soát 100% số liệu</p>
+        </div>
+
+        <div class="theme-trigger-wrap">
+          <button id="btnThemeToggle" class="btn-theme-toggle" type="button">
+            🎨 Đổi màu giao diện ▾
+          </button>
+
+          <!-- BẢNG ĐIỀU KHIỂN TÙY CHỈNH MÀU SẮC (6 CHỦ ĐỀ + CUSTOM PICKER) -->
+          <div id="themePopover" class="theme-popover">
+            <div class="pop-section-title">1. Chọn nhanh 6 chủ đề có sẵn</div>
+            <div class="preset-grid">
+              <button class="preset-btn active" data-preset="ocean" type="button">
+                <span class="swatch-duo" style="background:linear-gradient(135deg,#1d4ed8,#0ea5e9);"></span> Xanh Đại Dương
+              </button>
+              <button class="preset-btn" data-preset="purple" type="button">
+                <span class="swatch-duo" style="background:linear-gradient(135deg,#6d28d9,#ec4899);"></span> Tím Hiện Đại
+              </button>
+              <button class="preset-btn" data-preset="mint" type="button">
+                <span class="swatch-duo" style="background:linear-gradient(135deg,#0d9488,#34d399);"></span> Xanh Bạc Hà
+              </button>
+              <button class="preset-btn" data-preset="orange" type="button">
+                <span class="swatch-duo" style="background:linear-gradient(135deg,#ea580c,#f59e0b);"></span> Cam Năng Động
+              </button>
+              <button class="preset-btn" data-preset="rose" type="button">
+                <span class="swatch-duo" style="background:linear-gradient(135deg,#db2777,#f472b6);"></span> Hồng Pastel
+              </button>
+              <button class="preset-btn" data-preset="dark" type="button">
+                <span class="swatch-duo" style="background:linear-gradient(135deg,#0f172a,#38bdf8);"></span> Chế độ Ban Đêm
+              </button>
+            </div>
+
+            <div class="custom-picker-list">
+              <div class="pop-section-title" style="margin-bottom:4px;">2. Tự phối màu tùy ý</div>
+              <label class="picker-row">
+                <span>Màu chủ đạo (Thanh & Nút):</span>
+                <input id="pickPrimary" type="color" value="#1d4ed8" />
+              </label>
+              <label class="picker-row">
+                <span>Màu nền trang:</span>
+                <input id="pickBg" type="color" value="#f1f5f9" />
+              </label>
+              <label class="picker-row">
+                <span>Màu điểm nhấn (Chuyển sắc):</span>
+                <input id="pickAccent" type="color" value="#0ea5e9" />
+              </label>
+              <button id="btnResetTheme" class="btn btn-outline" type="button" style="width:100%; justify-content:center; margin-top:6px;">
+                ↺ Khôi phục màu mặc định
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 THẺ THỐNG KÊ NHANH TRÊN HEADER -->
+      <div class="hero-stats">
+        <div class="stat-pill">
+          <div class="stat-pill-icon">📦</div>
+          <div>
+            <div class="stat-pill-label">Tổng giao dịch tiếp nhận</div>
+            <div id="hdrTotalRows" class="stat-pill-val">Chưa nạp tệp CSV</div>
+          </div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-pill-icon">🛡️</div>
+          <div>
+            <div class="stat-pill-label">Trạng thái hệ thống</div>
+            <div id="hdrSysStatus" class="stat-pill-val">Sẵn sàng tại Bước 1</div>
+          </div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-pill-icon">⚡</div>
+          <div>
+            <div class="stat-pill-label">Tiến độ hoàn thành</div>
+            <div id="hdrStepProgress" class="stat-pill-val">0 / 4 bước đã duyệt</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- THANH TIẾN TRÌNH 4 BƯỚC KÈM THANH TIẾN ĐỘ MƯỢT & ICON RÕ RÀNG -->
+    <section class="stepper-wrapper" aria-label="Quy trình phân tích 4 bước">
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill" style="width: 15%;"></div>
+      </div>
+      <div class="stepper">
+        <div id="stepTab1" class="step-item active unlocked" data-step="1">
+          <div class="step-icon">📥</div>
+          <div>
+            <div class="step-tag">Bước 1 • Chốt kiểm tra 1</div>
+            <div class="step-name">Nạp & Kiểm tra dữ liệu</div>
+          </div>
+        </div>
+        <div id="stepTab2" class="step-item" data-step="2">
+          <div class="step-icon">🧹</div>
+          <div>
+            <div class="step-tag">Bước 2 • Chốt kiểm tra 2 & 3</div>
+            <div class="step-name">Làm sạch & Hợp nhất</div>
+          </div>
+        </div>
+        <div id="stepTab3" class="step-item" data-step="3">
+          <div class="step-icon">📊</div>
+          <div>
+            <div class="step-tag">Bước 3 • 4 Biểu đồ & 6 KPI</div>
+            <div class="step-name">Khám phá (EDA) & Tính KPI</div>
+          </div>
+        </div>
+        <div id="stepTab4" class="step-item" data-step="4">
+          <div class="step-icon">🏆</div>
+          <div>
+            <div class="step-tag">Bước 4 • Q3–Q4 & Xuất báo cáo</div>
+            <div class="step-name">Chẩn đoán & Xuất báo cáo</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- BƯỚC 1: NẠP & KIỂM TRA DỮ LIỆU (CHỐT KIỂM TRA 1)         -->
+    <!-- ======================================================== -->
+    <section id="panelStep1" class="wizard-panel active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>📥 Bước 1: Nạp tệp dữ liệu & Kiểm tra cấu trúc cột (Chốt kiểm tra 1)</h2>
+            <p>Nạp các tệp CSV của bộ đề để hệ thống kiểm tra đủ tệp và đủ 12 cột giao dịch bắt buộc trước khi mở khóa Bước 2.</p>
+          </div>
+          <span id="step1Badge" class="chip">Đang chờ chọn tệp</span>
+        </div>
+
+        <div id="dropzone" class="upload-hero">
+          <p id="uploadGuideLine1" class="upload-guide-title">Hướng dẫn nhanh (2 bước đơn giản): Nhấn nút bên dưới (hoặc kéo thả) để chọn cùng lúc toàn bộ 8–9 tệp <code>.csv</code> trong thư mục <b>De_01</b>.</p>
+          <p id="uploadGuideLine2" class="upload-guide-sub">Ngay khi các thẻ tên tệp chuyển sang màu xanh lá ✓, hãy bấm <b>"Kiểm tra cấu trúc dữ liệu (Chốt 1)"</b> để đi tiếp sang Bước 2.</p>
+          <button id="btnBigSelectFiles" class="btn-big-upload" type="button">
+            📂 Chọn các tệp CSV từ máy tính
+          </button>
+          <input id="fileInput" type="file" multiple accept=".csv,.json" style="display:none" />
+          <div id="fileChips" class="file-chips"></div>
+        </div>
+
+        <div class="btn-row" style="justify-content: space-between;">
+          <div class="btn-row" style="margin:0;">
+            <button id="btnVerifyStep1" class="btn btn-primary" disabled>🔍 Kiểm tra cấu trúc dữ liệu (Chốt 1)</button>
+            <button id="btnLoadDefault" class="btn btn-outline">🔄 Kiểm tra lại thư mục ./data/</button>
+          </div>
+          <button id="btnTestMissingCol" class="btn btn-danger-soft" title="Chỉ bấm khi muốn kiểm thử tính năng chặn tệp thiếu cột">🧪 Mô phỏng tệp thiếu cột (Kiểm thử)</button>
+        </div>
+
+        <div id="step1Alert" style="display:none;"></div>
+
+        <div id="cp1Box" class="cp-box">
+          <div class="cp-title">Chốt kiểm tra & Xác nhận 1 — Đủ tệp danh mục & đủ 12 cột giao dịch bắt buộc</div>
+          <div id="cp1Status" class="cp-status">SẴN SÀNG KIỂM TRA</div>
+          <div id="cp1Desc" class="cp-desc">Tự động đối chiếu và đổi tên cột từ <code>source_B.csv</code> theo <code>schema_mapping.json</code>. Nếu phát hiện thiếu cột bắt buộc, hệ thống dừng ngay và bảo toàn nguyên vẹn kết quả hợp lệ trước đó.</div>
+        </div>
+
+        <div class="wizard-footer">
+          <button class="btn btn-outline btnResetAll">↺ Làm lại từ đầu</button>
+          <button id="btnNextTo2" class="btn btn-primary" disabled>Tiếp tục sang Bước 2: Làm sạch & Hợp nhất →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- BƯỚC 2: LÀM SẠCH & HỢP NHẤT (CHỐT KIỂM TRA 2 & 3)        -->
+    <!-- ======================================================== -->
+    <section id="panelStep2" class="wizard-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>🧹 Bước 2: Làm sạch, Khử trùng, Cách ly lỗi & Hợp nhất bảng (Chốt kiểm tra 2 & 3)</h2>
+            <p>Chuẩn hóa định dạng, làm tròn chuẩn 0,5 lên, không tự điền giá trị khuyết, giữ lại ngoại lai hợp lệ và chống nhân bản dòng khi nối danh mục & sự kiện.</p>
+          </div>
+          <span id="step2Badge" class="chip">Chờ thực thi</span>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnRunClean" class="btn btn-primary">✨ Chạy làm sạch & Hợp nhất dữ liệu</button>
+          <button id="btnRunReplay" class="btn btn-success" disabled>🔁 Kiểm thử nạp lại replay_batch.csv (2 lần liên tiếp)</button>
+        </div>
+
+        <div id="step2Alert" style="display:none;"></div>
+
+        <div class="grid-2">
+          <div id="cp2Box" class="cp-box">
+            <div class="cp-title">Chốt kiểm tra & Xác nhận 2 — Đối soát tổng số dòng</div>
+            <div id="cp2Status" class="cp-status">CHỜ THỰC THI</div>
+            <div id="cp2Desc" class="cp-desc">Tổng dòng đầu vào = Dữ liệu sạch + Dữ liệu cách ly + Bản xuất lặp (0 dòng thất thoát).</div>
+          </div>
+          <div id="cp3Box" class="cp-box">
+            <div class="cp-title">Chốt kiểm tra & Xác nhận 3 — Chống nhân bản khi nối bảng</div>
+            <div id="cp3Status" class="cp-status">CHỜ THỰC THI</div>
+            <div id="cp3Desc" class="cp-desc">Gom sự kiện về 1 dòng/mã giao dịch trước khi nối; số giao dịch và tổng doanh thu giữ nguyên 100%.</div>
+          </div>
+        </div>
+
+        <div id="step2Results" style="display:none; margin-top:16px;">
+          <div class="grid-2">
+            <div>
+              <h3>Bảng đối soát chất lượng dữ liệu</h3>
+              <div id="reconTableWrap"></div>
+              <h3>Thống kê nhóm lý do cách ly</h3>
+              <div id="reasonTableWrap"></div>
+            </div>
+            <div>
+              <h3>Mẫu dấu vết dữ liệu cách ly (<code>quarantine.csv</code>)</h3>
+              <div id="quarPreviewWrap" class="table-scroll"></div>
+              <h3>Mẫu dấu vết bản xuất lặp (<code>duplicates.csv</code>)</h3>
+              <div id="dupPreviewWrap" class="table-scroll"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wizard-footer">
+          <div class="btn-row" style="margin:0;">
+            <button id="btnBackTo1" class="btn btn-outline">← Quay lại Bước 1</button>
+            <button class="btn btn-outline btnResetAll">↺ Làm lại từ đầu</button>
+          </div>
+          <button id="btnNextTo3" class="btn btn-primary" disabled>Tiếp tục sang Bước 3: Khám phá & Tính KPI →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- BƯỚC 3: KHÁM PHÁ DỮ LIỆU (EDA) & TÍNH 6 CHỈ SỐ KPI       -->
+    <!-- ======================================================== -->
+    <section id="panelStep3" class="wizard-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>📊 Bước 3: Khám phá dữ liệu (EDA), 4 Biểu đồ trực quan & Tính 6 chỉ số KPI</h2>
+            <p>Tính thống kê mô tả trên giao dịch hoàn tất (độ lệch chuẩn mẫu <code>ddof = 1</code>), tương quan chiết khấu – biên lợi nhuận và đối soát độc lập 6 chỉ số KPI.</p>
+          </div>
+          <span id="step3Badge" class="chip">Chờ thực thi</span>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnRunEdaKpi" class="btn btn-primary">📊 Chạy khám phá dữ liệu & Tính 6 chỉ số KPI</button>
+        </div>
+
+        <div id="step3Content" style="display:none; margin-top:16px;">
+          <h3>06 Chỉ số KPI cốt lõi (5 chỉ số chung + Chỉ số riêng liên hệ bảo hành)</h3>
+          <div id="kpiCardsGrid" class="grid-6"></div>
+          <div id="indepVerifyAlert" class="alert success"></div>
+
+          <div class="grid-2" style="margin-top:14px;">
+            <div>
+              <h3>Thống kê mô tả doanh thu mỗi giao dịch hoàn tất (VNĐ)</h3>
+              <div id="edaStatsWrap"></div>
+              <h3>Quan hệ giữa tỷ lệ chiết khấu và biên lợi nhuận gộp</h3>
+              <div id="corrWrap"></div>
+            </div>
+            <div>
+              <h3>Top giao dịch ngoại lai hợp lệ (Đánh dấu & giữ lại, không xóa)</h3>
+              <div id="outlierWrap" class="table-scroll"></div>
+            </div>
+          </div>
+
+          <h3>04 Biểu đồ khám phá dữ liệu trực quan</h3>
+          <div class="grid-2">
+            <div class="chart-card">
+              <h4>1. Phân phối doanh thu giao dịch hoàn tất (≤ Phân vị 99%)</h4>
+              <div class="chart-wrap"><canvas id="chartDist"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <h4>2. Xu hướng doanh thu, lợi nhuận gộp & biên lợi nhuận 12 tháng năm 2025</h4>
+              <div class="chart-wrap"><canvas id="chartMonthly"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <h4>3. So sánh lợi nhuận gộp theo nhóm sản phẩm và kênh bán hàng</h4>
+              <div class="chart-wrap"><canvas id="chartGroups"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <h4>4. Quan hệ hai biến: Tỷ lệ chiết khấu (%) và trung vị biên lợi nhuận gộp (%)</h4>
+              <div class="chart-wrap"><canvas id="chartCorr"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wizard-footer">
+          <div class="btn-row" style="margin:0;">
+            <button id="btnBackTo2" class="btn btn-outline">← Quay lại Bước 2</button>
+            <button class="btn btn-outline btnResetAll">↺ Làm lại từ đầu</button>
+          </div>
+          <button id="btnNextTo4" class="btn btn-primary" disabled>Tiếp tục sang Bước 4: Chẩn đoán & Xuất báo cáo →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- BƯỚC 4: CHẨN ĐOÁN Q3–Q4, KIỂM THỬ & XUẤT BÁO CÁO         -->
+    <!-- ======================================================== -->
+    <section id="panelStep4" class="wizard-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>🏆 Bước 4: Chẩn đoán biến động Quý III – Quý IV/2025 & Xuất hồ sơ báo cáo</h2>
+            <p>Phân rã biến động lợi nhuận gộp khớp 100% theo 4 chiều độc lập, đối chiếu tỷ lệ liên hệ bảo hành, đúc kết 3 nhận định + 2 hành động đề xuất và tải xuống tệp kết quả.</p>
+          </div>
+          <span id="step4Badge" class="chip">Chờ thực thi</span>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnRunDiag" class="btn btn-primary">🎯 Chạy chẩn đoán Q3 – Q4 & Tổng hợp báo cáo</button>
+          <button id="btnRun8Tests" class="btn btn-success" disabled>🧪 Chạy tự động 8 kịch bản kiểm thử</button>
+        </div>
+
+        <div id="step4Content" style="display:none; margin-top:16px;">
+          <div class="cp-box pass" style="margin-top:0; margin-bottom:18px;">
+            <div class="cp-title">Tải xuống trực tiếp bộ tệp kết quả từ phiên chạy hiện tại</div>
+            <div class="btn-row" style="margin-top:8px;">
+              <button id="dlClean" class="btn btn-primary">⬇ Tải clean.csv</button>
+              <button id="dlQuarantine" class="btn btn-outline">⬇ Tải quarantine.csv</button>
+              <button id="dlDuplicates" class="btn btn-outline">⬇ Tải duplicates.csv</button>
+              <button id="dlReport" class="btn btn-success">⬇ Tải bao_cao_chan_doan.md</button>
+              <button id="dlLogs" class="btn btn-outline">⬇ Tải nhat_ky_he_thong.txt</button>
+            </div>
+          </div>
+
+          <h3>1. So sánh tổng quan Quý III (07–09/2025) và Quý IV (10–12/2025)</h3>
+          <div id="q34OverviewWrap"></div>
+
+          <div class="grid-2" style="margin-top:14px;">
+            <div>
+              <h3>2. Phân rã biến động lợi nhuận gộp theo Nhóm sản phẩm</h3>
+              <div id="diagCatWrap"></div>
+              <h3>3. Phân rã biến động lợi nhuận gộp theo Kênh bán hàng</h3>
+              <div id="diagChnWrap"></div>
+            </div>
+            <div>
+              <div class="chart-card" style="margin-top:18px;">
+                <h4>Biểu đồ 5: Đóng góp biến động lợi nhuận gộp Q3 → Q4/2025 (Tỷ VNĐ)</h4>
+                <div class="chart-wrap"><canvas id="chartQ34"></canvas></div>
+              </div>
+              <h3>4. Phân rã theo Vùng địa lý & Phân khúc khách hàng</h3>
+              <div id="diagRegSegWrap"></div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:14px;">
+            <div>
+              <h3>5. Top cửa hàng đóng góp giảm và tăng mạnh nhất (Q3 → Q4)</h3>
+              <div id="diagStoreWrap" class="table-scroll"></div>
+            </div>
+            <div>
+              <h3>6. Tỷ lệ giao dịch có liên hệ bảo hành theo nhóm sản phẩm</h3>
+              <div id="warrantyWrap"></div>
+              <div class="alert">
+                <strong>Lưu ý giới hạn phân tích:</strong> Tỷ lệ giao dịch có liên hệ bảo hành (<code>SUPPORT</code>) <strong>không đồng nghĩa trực tiếp với tỷ lệ lỗi sản phẩm</strong>, vì khách hàng có thể liên hệ để hỏi cách cài đặt, kích hoạt bảo hành hoặc khác biệt thói quen liên hệ.
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:14px;">
+            <div>
+              <h3>7. Ba nhận định trọng tâm có dẫn chứng số liệu</h3>
+              <div id="insightsWrap"></div>
+            </div>
+            <div>
+              <h3>8. Hai hành động đề xuất điều chỉnh chiết khấu & danh mục bán</h3>
+              <div id="actionsWrap"></div>
+            </div>
+          </div>
+
+          <div id="testsResultBlock" style="display:none; margin-top:16px;">
+            <h3>9. Kết quả kiểm thử tự động 08 kịch bản bắt buộc</h3>
+            <div id="testsTableWrap"></div>
+          </div>
+        </div>
+
+        <div class="wizard-footer">
+          <div class="btn-row" style="margin:0;">
+            <button id="btnBackTo3" class="btn btn-outline">← Quay lại Bước 3</button>
+            <button class="btn btn-outline btnResetAll">↺ Làm lại từ đầu</button>
+          </div>
+          <span id="finalTimeBadge" class="chip ok" style="display:none;"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- NHẬT KÝ XỬ LÝ HỆ THỐNG -->
+    <section class="logs-drawer">
+      <div id="logsToggle" class="logs-header">
+        <span>📋 Nhật ký xử lý hệ thống (Nhấn để thu gọn / mở rộng)</span>
+        <span id="logCounter" class="chip">1 dòng nhật ký</span>
+      </div>
+      <div id="terminal" class="terminal">
+        <div class="log-info">[SẴN SÀNG] Hệ thống phân tích dữ liệu Minh Quang đã khởi động. Mời bạn chọn các tệp CSV tại Bước 1.</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
